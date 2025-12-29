@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Bass Pro Shoppe</title>
+  <link rel="icon" type="image/x-icon" href="favicon.ico" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+    <aside>
+        <div id="song-list-container" class="list-container">
+            <div class="sidebar-header">
+                <button type="button" class="overlay-toggle" aria-pressed="false" onclick="toggleSlidersOverlay()" disabled>🎚️</button>
+                <input id="song-filter-input" class="row-input" type="text" placeholder="Loading songs…" autocomplete="off" spellcheck="false" oninput="handleSongFilter(this)" disabled />
+                <button id="clear-song-filter-button" class="clear-row-button" aria-label="Clear filter" onclick="clearFilter(this)" style="display: none;">×</button>
+            </div>
+            <ul id="song-list" class="list"></ul>
+            <template id="list-item-template">
+                <li class="list-row" onclick="loadSong(this)">
+                    <div class="list-text">
+                        <div class="list-title"></div>
+                        <div class="list-subtitle"></div>
+                        <span class="list-folder" hidden></span>
+                    </div>
+                </li>
+            </template>
+            <template id="list-error-template">
+                <li class="list-row empty" role="status">Unable to load songs.</li>
+            </template>
+        </div>
+        
+        <div id="sliders-container" class="list-container" hidden>
+            <div class="sidebar-header">
+                <button type="button" class="overlay-toggle" aria-pressed="true" onclick="toggleSlidersOverlay()" disabled>🎚️</button>
+                <span class="sidebar-title">Threshold Tuning</span>
+            </div>
+            <ul id="sliders-panel" class="list">
+                <li class="list-row slider-row">
+                    <div class="list-title"><input type="range" id="voiced-threshold-slider" style="transform: rotateY(180deg);" min="0" max="1" step="0.01" value="0.35" oninput="handleVoicedThresholdSliderInput()" disabled /></div>
+                    <div class="list-subtitle"><span>pYIN Voiced</span><span id="voiced-value">0.35</span></div>
+                </li>
+                <li class="list-row slider-row">
+                    <div class="list-title"><input type="range" id="silence-threshold-slider" min="0" max="1" step="0.01" value="0.25" oninput="handleSilencedThresholdInput()" disabled /></div>
+                    <div class="list-subtitle"><span>pYIN Silence</span><span id="silence-value">0.25</span></div>
+                </li>
+                <li class="list-row slider-row">
+                    <div class="list-title"><input type="range" id="onset-threshold-slider" style="transform: rotateY(180deg);" min="0.2" max="1" step="0.01" value="0.35" oninput="handleOnsetThresholdSliderInput()" disabled /></div>
+                    <div class="list-subtitle"><span>Model Onset</span><span id="onset-value">0.35</span></div>
+                </li>
+                <li class="list-row slider-row">
+                    <div class="list-title"><input type="range" id="frames-threshold-slider" min="0" max="1" step="0.01" value="0.25" oninput="handleFramesThresholdInput()" disabled /></div>
+                    <div class="list-subtitle"><span>Model Frames</span><span id="frames-value">0.25</span></div>
+                </li>
+            </ul>
+            <div class="sidebar-section-title">Presets</div>
+            <ul id="transcription-list" class="list"></ul>
+            <template id="transcription-item-template">
+                <li class="list-row transcription-row" onclick="selectTranscription(this)">
+                    <div class="list-text">
+                        <div class="list-title"></div>
+                        <div class="list-subtitle"></div>
+                    </div>
+                </li>
+            </template>
+        </div>
+    </aside>
+
+    <main>
+        <div id="choose-song-overlay" class="choose-song-overlay" role="status" aria-live="polite">
+            <div class="overlay-card">Choose a song from the list</div>
+        </div>
+
+        <div class="grid-row" id="tab-view">
+            <div class="grid-cell" aria-label="Tab display">
+                <div class="view-container">
+                    <div class="line-labels">
+                        <div class="line-label">G</div>
+                        <div class="line-label">D</div>
+                        <div class="line-label">A</div>
+                        <div class="line-label">E</div>
+                    </div>
+                    <div class="view-red-line"></div>
+                    <div id="tab-display" class="line-display" onmousedown="handleUnifiedSeekStart(event, 'relative')" ontouchstart="handleUnifiedSeekStart(event, 'relative')" onwheel="handleUnifiedWheel(event)">
+                        <div id="tab-scroll" class="line-scroll">
+                            <div class="line-row" data-string="G" style="--line-color: #ff6b7a;">
+                                <div class="line-track">
+                                    <span class="track-line"></span>
+                                    <div class="line-notes"></div>
+                                </div>
+                            </div>
+                            <div class="line-row" data-string="D" style="--line-color: #40d388;">
+                                <div class="line-track">
+                                    <span class="track-line"></span>
+                                    <div class="line-notes"></div>
+                                </div>
+                            </div>
+                            <div class="line-row" data-string="A" style="--line-color: #4fa8ff;">
+                                <div class="line-track">
+                                    <span class="track-line"></span>
+                                    <div class="line-notes"></div>
+                                </div>
+                            </div>
+                            <div class="line-row" data-string="E" style="--line-color: #f5d15f;">
+                                <div class="line-track">
+                                    <span class="track-line"></span>
+                                    <div class="line-notes"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <template id="tab-note-template">
+                            <div class="note-element"></div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-cell control-cell" aria-label="Crossfade controls">
+                <div class="slider-row crossfade-row">
+                    <span class="crossfade-end" aria-hidden="true">Bass</span>
+                    <input type="range" id="crossfade" min="0" max="1" step="0.1" value="0.6" disabled aria-label="Mix to Bass crossfade" oninput="handleCrossfadeInput()" />
+                    <span class="crossfade-end" aria-hidden="true">Mix</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid-row" id="player-view">
+            <div class="grid-cell" aria-label="Seek bar">
+                <div class="view-container">
+                    <div class="line-labels">
+                        <div class="line-label"><span id="time-label" class="seek-time">0:00</span></div>
+                    </div>
+                    <div id="seek-display" class="line-display" onmousedown="handleUnifiedSeekStart(event, 'absolute')" ontouchstart="handleUnifiedSeekStart(event, 'absolute')" onwheel="handleUnifiedWheel(event)">
+                        <div id="seek-scroll" class="line-scroll seek-scroll">
+                            <div class="line-row" style="--line-color: rgba(255, 255, 255, 0.15);">
+                                <div class="line-track">
+                                    <span class="track-line"></span>
+                                    <div class="line-notes"></div>
+                                </div>
+                            </div>
+                            <div id="seek-cursor" class="view-cursor"></div>
+                        </div>
+                        <template id="seek-note-template">
+                            <div class="note-element"></div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-cell control-cell" aria-label="Play controls">
+                <button id="play-button" onclick="handlePlayButton()" disabled>▶</button>
+            </div>
+        </div>
+    </main>
+
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>

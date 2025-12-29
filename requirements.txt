@@ -1,0 +1,23 @@
+fastapi
+uvicorn
+torch>=2.1.0
+torchaudio>=2.1.0
+torchcodec
+torchcrepe
+demucs
+librosa>=0.10.1
+diffq
+mirdata
+numpy>=1.26.0
+# basic-pitch with TensorFlow on Linux, CoreML on macOS
+basic-pitch>=0.4.0
+onnxruntime
+coremltools; sys_platform == 'darwin'  # CoreML only works on macOS
+pretty_midi
+mir_eval
+resampy
+pyyaml
+# BS-RoFormer dependencies
+rotary_embedding_torch
+einops
+beartype
